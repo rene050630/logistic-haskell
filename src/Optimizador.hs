@@ -1,1 +1,95 @@
 module Optimizador where
+
+import Data.List (sort)
+import Tipos
+import Reglas
+
+-- ==============================================================================
+-- EVALUACIÓN PEREZOSA
+-- ==============================================================================
+
+-- Lista infinita de tramos de distancia (km) y recargo por combustible
+escalasRecargoDistancia :: [(Double, Double)]
+escalasRecargoDistancia = [ (fromIntegral km, fromIntegral tramo * 5.0) | (tramo, km) <- zip [0..] [0, 50 ..] ]
+
+-- Obtiene el recargo consumiendo bajo demanda la lista infinita con dropWhile y head
+calcularRecargoPorKm :: Double -> Double
+calcularRecargoPorKm distanciaKm =
+    snd . head $ dropWhile (\(limiteKm, _) -> limiteKm < distanciaKm) escalasRecargoDistancia
+
+-- ==============================================================================
+--CÁLCULOS AGREGADOS CON ORDEN SUPERIOR Y CLASES DE TIPOS
+-- ==============================================================================
+
+calcularTotalesFisicos :: Medible a => [(a, Int)] -> (Double, Double)
+calcularTotalesFisicos = foldr acumular (0.0, 0.0)
+  where
+    acumular (item, cant) (accPeso, accVol) =
+        let c = fromIntegral cant
+        in (accPeso + obtenerPeso item * c, accVol + obtenerVolumen item * c)
+
+calcularCostoMercancia :: [(Producto, Int)] -> Double
+calcularCostoMercancia = foldr (\(p, cant) acc -> acc + precioUnitario p * fromIntegral cant) 0.0
+
+-- ==============================================================================
+-- EVALUACIÓN DE CONTENEDORES CON TRAZABILIDAD
+-- ==============================================================================
+
+-- Evalúa un contenedor específico y devuelve (Maybe Cotizacion, MensajeTraza)
+evaluarContenedorConTraza :: Double -> Double -> Double -> Double -> Contenedor -> (Maybe CotizacionEnvio, String)
+evaluarContenedorConTraza pesoTot volTot costoProd recargoKm cont
+    | pesoTot > obtenerPeso cont =
+        ( Nothing
+        , "[DESCARTADO] Contenedor " ++ show (contTipo cont)
+          ++ ": peso del pedido (" ++ show pesoTot ++ " kg) excede capacidad (" ++ show (obtenerPeso cont) ++ " kg)."
+        )
+    | volTot > obtenerVolumen cont =
+        ( Nothing
+        , "[DESCARTADO] Contenedor " ++ show (contTipo cont)
+          ++ ": volumen (" ++ show volTot ++ " m3) excede capacidad (" ++ show (obtenerVolumen cont) ++ " m3)."
+        )
+    | otherwise =
+        let envioTotal = costoBaseEnvio cont + recargoKm
+            totalFinal = costoProd + envioTotal
+            cotizacion = CotizacionEnvio
+                { cotContenedor     = contTipo cont
+                , cotPesoTotal      = pesoTot
+                , cotVolumenTotal   = volTot
+                , cotCostoProductos = costoProd
+                , cotCostoEnvio     = envioTotal
+                , cotCostoTotal     = totalFinal
+                }
+        in ( Just cotizacion
+           , "[VIABLE] Contenedor " ++ show (contTipo cont)
+             ++ ": cumple peso y volumen. Costo envio: $" ++ show envioTotal ++ " | Total: $" ++ show totalFinal
+           )
+
+-- ==============================================================================
+-- FUNCIÓN PRINCIPAL DEL MOTOR DEDUCTIVO
+-- ==============================================================================
+
+procesarPedido :: [Producto] -> [Contenedor] -> Double -> [ItemPedido] -> DecisionLogistica
+procesarPedido catalogo contenedores distanciaKm items =
+    case validarPedidoCompleto catalogo items of
+        Left errores ->
+            let trazaErrores = map (\e -> "[ERROR VALIDACION] " ++ show e) errores
+            in EnvioRechazado errores trazaErrores
+
+        Right validos ->
+            let (pesoTot, volTot) = calcularTotalesFisicos validos
+                costoProd         = calcularCostoMercancia validos
+                recargoKm         = calcularRecargoPorKm distanciaKm
+                trazaInicial      =
+                    [ "[OK] Validacion de stock, restricciones y compatibilidad superada."
+                    , "[INFO] Carga total: " ++ show pesoTot ++ " kg | Volumen: " ++ show volTot ++ " m3."
+                    , "[INFO] Recargo por distancia (" ++ show distanciaKm ++ " km): $" ++ show recargoKm
+                    ]
+                evaluaciones      = map (evaluarContenedorConTraza pesoTot volTot costoProd recargoKm) contenedores
+                trazasCont        = map snd evaluaciones
+                viables           = sort [ c | (Just c, _) <- evaluaciones ]
+            in case viables of
+                [] ->
+                    let motivosCap = map (\c -> ExcedeCapacidadContenedor (contTipo c)) contenedores
+                    in EnvioRechazado motivosCap (trazaInicial ++ trazasCont)
+                opcionesOrdenadas ->
+                    EnviosViables opcionesOrdenadas (trazaInicial ++ trazasCont)
