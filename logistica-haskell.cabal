@@ -22,6 +22,7 @@ executable logistica-haskell
         Tipos
         Reglas
         Optimizador
+        Pruebas
     build-depends:    base ^>=4.20.2.0
     hs-source-dirs:   app, src
     default-language: Haskell2010

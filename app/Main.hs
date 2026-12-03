@@ -12,7 +12,12 @@ main = do
     putStrLn "  SISTEMA EXPERTO DE LOGISTICA E INVENTARIO"
     putStrLn "============================================================"
     buclePrincipal catalogoProductos
-
+esperarEnter :: IO ()
+esperarEnter = do
+    putStr "\nPresione Enter para volver al menu principal..."
+    hFlush stdout
+    _ <- getLine
+    return ()
 buclePrincipal :: [Producto] -> IO ()
 buclePrincipal catalogoActual = do
     putStrLn ""
@@ -48,6 +53,7 @@ mostrarCatalogo :: [Producto] -> IO ()
 mostrarCatalogo prods = do
     putStrLn "\n--- CATALOGO ACTUAL ---"
     mapM_ imprimirLinea prods
+    esperarEnter
   where
     imprimirLinea p = do
         let estado =
@@ -62,11 +68,12 @@ mostrarCatalogo prods = do
             (precioUnitario p)
             (stockDisponible p)
             estado
-
+    
 mostrarFlota :: [Contenedor] -> IO ()
 mostrarFlota conts = do
     putStrLn "\n--- FLOTA DE CONTENEDORES ---"
     mapM_ imprimirCont conts
+    esperarEnter
   where
     imprimirCont c =
         putStrLn $ printf "  %-8s | Max Peso: %6.1f kg | Max Vol: %4.2f m3 | Base: $%.2f"
