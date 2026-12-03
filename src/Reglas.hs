@@ -84,3 +84,22 @@ validarPedidoCompleto catalogo items
     validos       = [ ok  | Right ok <- resultados ]
     productosOk   = map fst validos
     conflictosCat = detectarIncompatibilidades productosOk
+    -- ==============================================================================
+--ACTUALIZACIÓN DE INVENTARIO
+-- ==============================================================================
+
+-- Devuelve un nuevo catálogo descontando las cantidades confirmadas
+descontarStock :: [Producto] -> [ItemPedido] -> [Producto]
+descontarStock catalogo items = map actualizarProducto catalogo
+  where
+    cantidadesPorId :: [(String, Int)]
+    cantidadesPorId = [ (itemProdId it, itemCantidad it) | it <- items ]
+
+    cantidadDescontar :: String -> Int
+    cantidadDescontar pid = sum [ cant | (idP, cant) <- cantidadesPorId, idP == pid ]
+
+    actualizarProducto :: Producto -> Producto
+    actualizarProducto prod =
+        let desc       = cantidadDescontar (prodId prod)
+            nuevoStock = max 0 (stockDisponible prod - desc)
+        in prod { stockDisponible = nuevoStock }
