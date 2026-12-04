@@ -1,27 +1,111 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE OverloadedStrings #-}
+
 module Main where
 
+import Control.Concurrent.STM (TVar, atomically, newTVarIO, readTVar, readTVarIO, writeTVar)
+import Data.Aeson (FromJSON, ToJSON)
+import GHC.Generics (Generic)
+import Network.Wai.Middleware.Cors (cors, corsRequestHeaders, simpleCorsResourcePolicy)
+import System.Environment (getArgs)
 import System.IO (hFlush, stdout)
 import Text.Printf (printf)
-import Tipos
-import Reglas
+import Web.Scotty
+
 import Optimizador
+import Reglas
+import Tipos
+
+-- ==============================================================================
+-- TIPOS DE INTERCAMBIO JSON PARA LA API WEB
+-- ==============================================================================
+
+data SolicitudCotizacion = SolicitudCotizacion
+    { items       :: [ItemPedido]
+    , distanciaKm :: Double
+    } deriving (Show, Generic)
+
+instance FromJSON SolicitudCotizacion
+
+data RespuestaCotizacion = RespuestaCotizacion
+    { viable       :: Bool
+    , cotizaciones :: [CotizacionEnvio]
+    , motivos      :: [MotivoRechazo]
+    , trazas       :: [String]
+    } deriving (Show, Generic)
+
+instance ToJSON RespuestaCotizacion
+
+-- ==============================================================================
+-- PUNTO DE ENTRADA: CLI POR DEFECTO O SERVIDOR WEB CON `--web`
+-- ==============================================================================
 
 main :: IO ()
 main = do
+    args <- getArgs
+    if "--web" `elem` args
+        then iniciarServidorWeb
+        else iniciarCli
+
+iniciarCli :: IO ()
+iniciarCli = do
     putStrLn "============================================================"
-    putStrLn "  SISTEMA EXPERTO DE LOGISTICA E INVENTARIO"
+    putStrLn "  SISTEMA EXPERTO DE LOGISTICA E INVENTARIO (MIPYME)"
+    putStrLn "  (Tip: use 'cabal run logistica-haskell -- --web' para modo servidor HTTP)"
     putStrLn "============================================================"
     buclePrincipal catalogoProductos
-esperarEnter :: IO ()
-esperarEnter = do
-    putStr "\nPresione Enter para volver al menu principal..."
+
+iniciarServidorWeb :: IO ()
+iniciarServidorWeb = do
+    estadoCatalogo <- newTVarIO catalogoProductos
+    putStrLn "Servidor Haskell escuchando en http://localhost:3000"
+    putStrLn "Rutas disponibles: GET /api/catalogo, POST /api/cotizar, POST /api/despachar"
     hFlush stdout
-    _ <- getLine
-    return ()
+    scotty 3000 $ do
+        middleware $ cors (const $ Just simpleCorsResourcePolicy
+            { corsRequestHeaders = ["Content-Type"]
+            })
+
+        get "/api/catalogo" $ do
+            cats <- liftIO (readTVarIO estadoCatalogo)
+            json cats
+
+        post "/api/cotizar" $ do
+            req <- jsonData
+            cats <- liftIO (readTVarIO estadoCatalogo)
+            let decision = procesarPedido cats flotaContenedores (distanciaKm req) (items req)
+            case decision of
+                EnviosViables cots trzs ->
+                    json RespuestaCotizacion
+                        { viable       = True
+                        , cotizaciones = cots
+                        , motivos      = []
+                        , trazas       = trzs
+                        }
+                EnvioRechazado mots trzs ->
+                    json RespuestaCotizacion
+                        { viable       = False
+                        , cotizaciones = []
+                        , motivos      = mots
+                        , trazas       = trzs
+                        }
+
+        post "/api/despachar" $ do
+            req <- jsonData
+            nuevoCat <- liftIO $ atomically $ do
+                actual <- readTVar estadoCatalogo
+                let actualizado = descontarStock actual (items req)
+                writeTVar estadoCatalogo actualizado
+                return actualizado
+            json nuevoCat
+
+-- ==============================================================================
+-- BUCLE INTERACTIVO DE CONSOLA (HITO 3)
+-- ==============================================================================
+
 buclePrincipal :: [Producto] -> IO ()
 buclePrincipal catalogoActual = do
-    putStrLn ""
-    putStrLn "Seleccione una opcion:"
+    putStrLn "\nSeleccione una opcion:"
     putStrLn "  1. Ver catalogo de productos y stock actual"
     putStrLn "  2. Ver flota de contenedores"
     putStrLn "  3. Cotizar pedido y ver traza explicativa"
@@ -49,6 +133,13 @@ buclePrincipal catalogoActual = do
             putStrLn "Opcion no valida. Intente de nuevo."
             buclePrincipal catalogoActual
 
+esperarEnter :: IO ()
+esperarEnter = do
+    putStr "\nPresione Enter para volver al menu principal..."
+    hFlush stdout
+    _ <- getLine
+    return ()
+
 mostrarCatalogo :: [Producto] -> IO ()
 mostrarCatalogo prods = do
     putStrLn "\n--- CATALOGO ACTUAL ---"
@@ -68,7 +159,7 @@ mostrarCatalogo prods = do
             (precioUnitario p)
             (stockDisponible p)
             estado
-    
+
 mostrarFlota :: [Contenedor] -> IO ()
 mostrarFlota conts = do
     putStrLn "\n--- FLOTA DE CONTENEDORES ---"

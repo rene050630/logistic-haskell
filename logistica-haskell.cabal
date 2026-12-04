@@ -23,6 +23,13 @@ executable logistica-haskell
         Reglas
         Optimizador
         Pruebas
-    build-depends:    base ^>=4.20.2.0
+    build-depends:
+        base ^>=4.20.2.0,
+        aeson,
+        http-types,
+        scotty,
+        stm,
+        text,
+        wai-cors
     hs-source-dirs:   app, src
     default-language: Haskell2010
