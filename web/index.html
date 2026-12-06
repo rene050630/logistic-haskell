@@ -218,21 +218,21 @@
   <div class="container">
     <header>
       <div>
-        <h1>Sistema Experto de Logistica e Inventario</h1>
-        <p>Interfaz conectada al motor funcional en Haskell (Scotty + Aeson)</p>
+        <h1>Sistema Experto de Logística e Inventario</h1>
+        <p>Interfaz conectada al motor funcional en Haskell</p>
       </div>
-      <button type="button" class="btn-secondary" onclick="recargarCatalogo()">Actualizar catalogo</button>
+      <button type="button" class="btn-secondary" onclick="recargarCatalogo()">Actualizar catálogo</button>
     </header>
 
     <div class="grid">
       <section class="card">
-        <h2>Catalogo e inventario actual</h2>
+        <h2>Catálogo e inventario actual</h2>
         <table>
           <thead>
             <tr>
               <th>ID</th>
               <th>Producto</th>
-              <th>Categoria</th>
+              <th>Categoría</th>
               <th>Peso / Vol</th>
               <th>Precio</th>
               <th>Stock</th>
@@ -268,7 +268,7 @@
     </div>
 
     <section class="card">
-      <h2>Resultado de evaluacion y traza de explicabilidad</h2>
+      <h2>Resultado de evaluación y traza de explicabilidad</h2>
       <div id="panel-resultado">
         <p class="muted">Selecciona productos, indica la distancia y haz clic en <strong>Cotizar pedido</strong> para consultar el backend en Haskell.</p>
       </div>
@@ -419,15 +419,15 @@
                   <th>Contenedor</th>
                   <th>Peso total</th>
                   <th>Volumen total</th>
-                  <th>Mercancia</th>
-                  <th>Envio</th>
+                  <th>Mercancía</th>
+                  <th>Envío</th>
                   <th>Total</th>
                 </tr>
               </thead>
               <tbody>
                 ${data.cotizaciones.map((c, idx) => `
                   <tr>
-                    <td><strong>${c.cotContenedor}</strong> ${idx === 0 ? '<span class="badge badge-ok">Mas economico</span>' : ''}</td>
+                    <td><strong>${c.cotContenedor}</strong> ${idx === 0 ? '<span class="badge badge-ok">Mas económico</span>' : ''}</td>
                     <td>${Number(c.cotPesoTotal).toFixed(2)} kg</td>
                     <td>${Number(c.cotVolumenTotal).toFixed(4)} m3</td>
                     <td>$${Number(c.cotCostoProductos).toFixed(2)}</td>

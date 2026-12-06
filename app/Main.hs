@@ -50,8 +50,7 @@ main = do
 iniciarCli :: IO ()
 iniciarCli = do
     putStrLn "============================================================"
-    putStrLn "  SISTEMA EXPERTO DE LOGISTICA E INVENTARIO (MIPYME)"
-    putStrLn "  (Tip: use 'cabal run logistica-haskell -- --web' para modo servidor HTTP)"
+    putStrLn "  SISTEMA EXPERTO DE LOGISTICA E INVENTARIO"
     putStrLn "============================================================"
     buclePrincipal catalogoProductos
 
@@ -106,7 +105,7 @@ iniciarServidorWeb = do
 buclePrincipal :: [Producto] -> IO ()
 buclePrincipal catalogoActual = do
     putStrLn "\nSeleccione una opcion:"
-    putStrLn "  1. Ver catalogo de productos y stock actual"
+    putStrLn "  1. Ver catálogo de productos y stock actual"
     putStrLn "  2. Ver flota de contenedores"
     putStrLn "  3. Cotizar pedido y ver traza explicativa"
     putStrLn "  4. Confirmar despacho y descontar stock"
@@ -130,12 +129,12 @@ buclePrincipal catalogoActual = do
         "5" ->
             putStrLn "Saliendo del sistema. Hasta pronto."
         _ -> do
-            putStrLn "Opcion no valida. Intente de nuevo."
+            putStrLn "Opcion no válida. Intente de nuevo."
             buclePrincipal catalogoActual
 
 esperarEnter :: IO ()
 esperarEnter = do
-    putStr "\nPresione Enter para volver al menu principal..."
+    putStr "\nPresione Enter para volver al menú principal..."
     hFlush stdout
     _ <- getLine
     return ()
@@ -176,7 +175,7 @@ mostrarFlota conts = do
 flujoCotizacion :: [Producto] -> Bool -> IO [Producto]
 flujoCotizacion catalogoActual confirmarDespacho = do
     items <- leerItems []
-    putStr "Distancia de envio en km: "
+    putStr "Distancia de envío en km: "
     hFlush stdout
     distStr <- getLine
     let distancia = case reads distStr :: [(Double, String)] of
@@ -207,7 +206,7 @@ flujoCotizacion catalogoActual confirmarDespacho = do
                             putStrLn "Stock actualizado en memoria (nuevo estado inmutable generado)."
                             return actualizado
                         else do
-                            putStrLn "Despacho cancelado. El inventario no se modifico."
+                            putStrLn "Despacho cancelado. El inventario no se modificó."
                             return catalogoActual
                 else return catalogoActual
 
@@ -225,12 +224,12 @@ leerItems acum = do
             case reads cantStr :: [(Int, String)] of
                 [(cant, "")] -> leerItems (ItemPedido pid cant : acum)
                 _ -> do
-                    putStrLn "Cantidad invalida. Ingrese un numero entero."
+                    putStrLn "Cantidad inválida. Ingrese un número entero."
                     leerItems acum
 
 imprimirCotizacion :: CotizacionEnvio -> IO ()
 imprimirCotizacion c =
-    putStrLn $ printf "  Contenedor: %-8s | Peso: %.2f kg | Vol: %.4f m3 | Mercancia: $%.2f | Envio: $%.2f | TOTAL: $%.2f"
+    putStrLn $ printf "  Contenedor: %-8s | Peso: %.2f kg | Vol: %.4f m3 | Mercancía: $%.2f | Envío: $%.2f | TOTAL: $%.2f"
         (show (cotContenedor c))
         (cotPesoTotal c)
         (cotVolumenTotal c)

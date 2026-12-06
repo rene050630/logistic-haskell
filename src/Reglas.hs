@@ -13,7 +13,7 @@ catalogoProductos =
     , Producto "p2" "Aceite Vegetal 1L"  Líquidos 0.92 0.0011 2.80 200 False
     , Producto "p3" "Detergente 5kg"     Limpieza 5.00 0.0060 8.50  50 True   -- Restringido
     , Producto "p4" "Leche en Polvo 1kg" Lácteos  1.00 0.0015 4.20   0 False  -- Sin stock
-    , Producto "p5" "Jabon de Bano"      Limpieza 0.20 0.0003 0.80 150 False
+    , Producto "p5" "Jabón de Baño"      Limpieza 0.20 0.0003 0.80 150 False
     , Producto "p6" "Solvente Industrial" Químicos 4.50 0.0050 12.0  30 False
     ]
 

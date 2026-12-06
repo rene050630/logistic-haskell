@@ -3,6 +3,16 @@ module Optimizador where
 import Data.List (sort)
 import Tipos
 import Reglas
+import Text.Printf (printf)
+
+-- ==============================================================================
+-- REDONDEO NUMÉRICO
+-- ==============================================================================
+
+redondearDecimales :: Int -> Double -> Double
+redondearDecimales n x =
+    let factor = 10 ^ n :: Double
+    in fromIntegral (round (x * factor) :: Integer) / factor
 
 -- ==============================================================================
 -- EVALUACIÓN PEREZOSA
@@ -10,15 +20,20 @@ import Reglas
 
 -- Lista infinita de tramos de distancia (km) y recargo por combustible
 escalasRecargoDistancia :: [(Double, Double)]
-escalasRecargoDistancia = [ (fromIntegral km, fromIntegral tramo * 5.0) | (tramo, km) <- zip [0..] [0, 50 ..] ]
+escalasRecargoDistancia =
+    [ (fromIntegral km, fromIntegral tramo * 5.0)
+    | (tramo, km) <- zip ([0..] :: [Integer]) ([0, 50..] :: [Integer])
+    ]
 
--- Obtiene el recargo consumiendo bajo demanda la lista infinita con dropWhile y head
+-- Obtiene el recargo consumiendo bajo demanda la lista infinita con dropWhile
 calcularRecargoPorKm :: Double -> Double
 calcularRecargoPorKm distanciaKm =
-    snd . head $ dropWhile (\(limiteKm, _) -> limiteKm < distanciaKm) escalasRecargoDistancia
+    case dropWhile (\(limiteKm, _) -> limiteKm < distanciaKm) escalasRecargoDistancia of
+        (_, recargo) : _ -> recargo
+        []               -> 0.0
 
 -- ==============================================================================
---CÁLCULOS AGREGADOS CON ORDEN SUPERIOR Y CLASES DE TIPOS
+-- CÁLCULOS AGREGADOS CON ORDEN SUPERIOR Y CLASES DE TIPOS
 -- ==============================================================================
 
 calcularTotalesFisicos :: Medible a => [(a, Int)] -> (Double, Double)
@@ -46,15 +61,16 @@ evaluarContenedorConTraza pesoTot volTot costoProd recargoKm cont
     | volTot > obtenerVolumen cont =
         ( Nothing
         , "[DESCARTADO] Contenedor " ++ show (contTipo cont)
-          ++ ": volumen (" ++ show volTot ++ " m3) excede capacidad (" ++ show (obtenerVolumen cont) ++ " m3)."
+          ++ ": volumen (" ++ printf "%.4f" (redondearDecimales 4 volTot) ++ " m3) excede capacidad (" ++ printf "%.4f" (obtenerVolumen cont) ++ " m3)."
         )
     | otherwise =
-        let envioTotal = costoBaseEnvio cont + recargoKm
-            totalFinal = costoProd + envioTotal
-            cotizacion = CotizacionEnvio
+        let envioTotal   = costoBaseEnvio cont + recargoKm
+            totalFinal   = costoProd + envioTotal
+            volRedondeado = redondearDecimales 4 volTot
+            cotizacion   = CotizacionEnvio
                 { cotContenedor     = contTipo cont
                 , cotPesoTotal      = pesoTot
-                , cotVolumenTotal   = volTot
+                , cotVolumenTotal   = volRedondeado
                 , cotCostoProductos = costoProd
                 , cotCostoEnvio     = envioTotal
                 , cotCostoTotal     = totalFinal
@@ -77,11 +93,12 @@ procesarPedido catalogo contenedores distanciaKm items =
 
         Right validos ->
             let (pesoTot, volTot) = calcularTotalesFisicos validos
+                volMostrado       = redondearDecimales 4 volTot
                 costoProd         = calcularCostoMercancia validos
                 recargoKm         = calcularRecargoPorKm distanciaKm
                 trazaInicial      =
                     [ "[OK] Validacion de stock, restricciones y compatibilidad superada."
-                    , "[INFO] Carga total: " ++ show pesoTot ++ " kg | Volumen: " ++ show volTot ++ " m3."
+                    , "[INFO] Carga total: " ++ printf "%.2f" pesoTot ++ " kg | Volumen: " ++ printf "%.4f" volMostrado ++ " m3."
                     , "[INFO] Recargo por distancia (" ++ show distanciaKm ++ " km): $" ++ show recargoKm
                     ]
                 evaluaciones      = map (evaluarContenedorConTraza pesoTot volTot costoProd recargoKm) contenedores
