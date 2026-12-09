@@ -104,7 +104,7 @@ iniciarServidorWeb = do
 
 buclePrincipal :: [Producto] -> IO ()
 buclePrincipal catalogoActual = do
-    putStrLn "\nSeleccione una opcion:"
+    putStrLn "\nSeleccione una opción:"
     putStrLn "  1. Ver catálogo de productos y stock actual"
     putStrLn "  2. Ver flota de contenedores"
     putStrLn "  3. Cotizar pedido y ver traza explicativa"
